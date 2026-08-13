@@ -1,0 +1,4 @@
+.venv/
+app/resultadosRN/
+app/yolo_results/
+RGB_full/
