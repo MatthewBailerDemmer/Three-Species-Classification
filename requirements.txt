@@ -1,8 +1,8 @@
 # Core GUI + imaging
-PySide6>=6.6
+PySide6
 numpy
 Pillow
-matplotlib          # only for the DejaVuSans font path (optional but recommended)
+matplotlib          # ground truth / predictions comparison panels (embedded, synced zoom)
 
 # Classification pipeline (YOLOv12 + ResNet50)
 torch

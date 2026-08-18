@@ -99,9 +99,18 @@ class Pipeline:
             except Exception:
                 seg_polys = None
 
+        h, w = tile_rgb.shape[:2]
         dets: List[Detection] = []
         for i, b in enumerate(res.boxes):
             x1, y1, x2, y2 = map(float, b.xyxy[0].cpu().numpy())
+            # Clamp to the tile: YOLO occasionally returns coordinates a
+            # pixel or two out of bounds. Discard boxes left degenerate by
+            # the clamp (HANDOFF section 5, "Recorte pelo tile").
+            x1, y1 = max(0.0, x1), max(0.0, y1)
+            x2, y2 = min(float(w), x2), min(float(h), y2)
+            if x2 <= x1 or y2 <= y1:
+                continue
+
             cls_yolo = int(b.cls[0])
             conf_yolo = float(b.conf[0])
 
@@ -116,5 +125,7 @@ class Pipeline:
                 poly = [(float(px), float(py)) for px, py in seg_polys[i]]
 
             dets.append(Detection(x1, y1, x2, y2, final_cls,
-                                  conf_yolo, conf_res, poly))
+                                  conf_yolo, conf_res, poly,
+                                  yolo_class_id=cls_yolo, resnet_class_id=cls_res,
+                                  pred_class_id=final_cls))
         return dets

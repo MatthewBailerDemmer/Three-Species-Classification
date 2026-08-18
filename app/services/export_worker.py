@@ -18,13 +18,17 @@ class ExportWorker(QObject):
     failed = Signal(str)
 
     def __init__(self, detections: List[Detection], transform, crs,
-                 out_dir: str, per_class: bool = True,
+                 out_dir: str, gt_path: Optional[str] = None, gt_gdf=None,
+                 driver: str = "ESRI Shapefile", per_class: bool = True,
                  raster_size=None, write_raster_mask: bool = False):
         super().__init__()
         self.detections = detections
         self.transform = transform
         self.crs = crs
         self.out_dir = out_dir
+        self.gt_path = gt_path
+        self.gt_gdf = gt_gdf
+        self.driver = driver
         self.per_class = per_class
         self.raster_size = raster_size
         self.write_raster_mask = write_raster_mask
@@ -32,7 +36,8 @@ class ExportWorker(QObject):
     def run(self):
         try:
             write_shapefiles(self.detections, self.transform, self.crs,
-                             self.out_dir, self.per_class)
+                             self.out_dir, gt_path=self.gt_path, gt_gdf=self.gt_gdf,
+                             driver=self.driver, per_class=self.per_class)
             mask_path: Optional[str] = None
             if self.write_raster_mask:
                 mask_path = write_mask_raster(

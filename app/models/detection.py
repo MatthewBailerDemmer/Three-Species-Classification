@@ -12,7 +12,12 @@ import numpy as np
 @dataclass
 class Detection:
     """A single crown detection. Coordinates are pixels in whatever space the
-    object currently lives in (tile-local while drawing, global for export)."""
+    object currently lives in (tile-local while drawing, global for export).
+
+    `class_id` is the EDITABLE / effective class: it drives map symbology and
+    is what gets exported as cls_final/esp_final. It starts out equal to
+    `pred_class_id` and is mutated in place by the review dropdown -- see
+    app/views/detection_list.py. `-1` is the NAO_IDENTIFICAVEL_ID sentinel."""
     x1: float
     y1: float
     x2: float
@@ -22,6 +27,16 @@ class Detection:
     resnet_conf: float
     polygon: Optional[List[Tuple[float, float]]] = None  # optional seg. ring
 
+    yolo_class_id: int = -1      # raw YOLO class, informational
+    resnet_class_id: int = -1    # raw ResNet class, informational
+    pred_class_id: int = -1      # model output frozen at inference time (esp_pred)
+    pred_id: str = ""            # "P00001", frozen once assigned
+    orto: str = ""
+    tile_id: str = ""            # "y2048_x3072"
+    det_idx: int = -1
+    touched: bool = False        # user interacted with the review dropdown
+    comment: str = ""            # free-text reviewer note, exported to the CSV
+
 
 @dataclass
 class TileResult:
@@ -30,7 +45,7 @@ class TileResult:
     row_off: int
     width: int
     height: int
-    panel_rgb: np.ndarray                       # rendered panel for the carousel
+    tile_rgb: np.ndarray                         # normalized tile image, no annotations
     detections: List[Detection] = field(default_factory=list)  # GLOBAL px coords
 
 
@@ -57,6 +72,8 @@ class AppState:
     crs: object = None
     raster_size: Optional[Tuple[int, int]] = None
     results: List[TileResult] = field(default_factory=list)
+    gt_gdf: object = None                # GeoDataFrame[cls, geometry] or None
+    gt_path: Optional[str] = None
 
     def clear_results(self):
         self.results = []

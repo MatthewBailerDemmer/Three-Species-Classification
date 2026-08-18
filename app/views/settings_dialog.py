@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QDialog, QWidget, QLineEdit, QDoubleSpinBox,
                                QDialogButtonBox, QToolButton, QFileDialog)
 
 from app.config import (DEFAULT_YOLO, DEFAULT_RESNET, DEFAULT_CONF, DEFAULT_IOU,
-                        DEFAULT_RESNET_FACTOR, TILE_DEFAULT)
+                        DEFAULT_RESNET_FACTOR, TILE_DEFAULT, OVERLAP_DEFAULT)
 
 
 class SettingsDialog(QDialog):
@@ -47,7 +47,7 @@ class SettingsDialog(QDialog):
         form.addRow("Tamanho do tile (px):", self.tile)
 
         self.overlap = QSpinBox(); self.overlap.setRange(0, 1024); self.overlap.setSingleStep(32)
-        self.overlap.setValue(int(s.value("overlap", 0)))
+        self.overlap.setValue(int(s.value("overlap", OVERLAP_DEFAULT)))
         form.addRow("Sobreposição (px):", self.overlap)
 
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)

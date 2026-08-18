@@ -1,21 +1,24 @@
 # -*- coding: utf-8 -*-
-"""Application-wide configuration: domain constants, optional-dependency
-probing, and font resolution. This module has NO Qt dependency so it can be
-imported from every layer (models, services, views)."""
+"""Application-wide configuration: domain constants. This module has NO Qt
+dependency so it can be imported from every layer (models, services, views)."""
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
-from typing import Optional
-
-from PIL import ImageFont
 
 # --------------------------------------------------------------- domain -----
 
 TILE_DEFAULT = 1024
+OVERLAP_DEFAULT = 256            # matches the notebook's OVERLAP
+BANDAS_RGB = [1, 2, 3]           # 1-based rasterio band indices, RGB only
 
 CLASSES = ["Sem folhas", "Araucária", "Palmeira", "Vassourão", "Jacatirão", "Licurana"]
+
+# Sentinel class for predictions a reviewer marks as not distinguishable in
+# RGB. Not a training class -- never written as cls_final's numeric part
+# beyond this sentinel, only as a species-name marker for later exclusion.
+NAO_IDENTIFICAVEL_ID = -1
+NAO_IDENTIFICAVEL_LABEL = "Não identificável"
 
 # Colour per class index, as (R, G, B).
 CORES = {
@@ -41,42 +44,12 @@ NODATA = 255                     # background value in the classification raster
 RASTER_EXTS = "*.tif *.tiff *.img *.png *.jpg *.jpeg *.vrt *.jp2"
 
 
-
-
-
-# ------------------------------------------------------------------ fonts ---
-
-def _resolve_font_path() -> Optional[str]:
-    try:
-        import matplotlib
-        p = os.path.join(matplotlib.get_data_path(), "fonts", "ttf", "DejaVuSans.ttf")
-        if os.path.exists(p):
-            return p
-    except Exception:
-        pass
-    for candidate in (
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/Library/Fonts/Arial.ttf",
-        "C:/Windows/Fonts/arial.ttf",
-    ):
-        if os.path.exists(candidate):
-            return candidate
-    return None
-
-
-_FONT_PATH = _resolve_font_path()
-
-
-def pil_font(size: int) -> ImageFont.FreeTypeFont:
-    if _FONT_PATH:
-        try:
-            return ImageFont.truetype(_FONT_PATH, size)
-        except Exception:
-            pass
-    return ImageFont.load_default()
-
-
-FONT_TITLE = pil_font(38)
-FONT_LEGEND = pil_font(26)
-FONT_ITEM = pil_font(24)
-FONT_LABEL = pil_font(22)
+def species_label(class_id: int) -> str:
+    """Species name for a class_id, including the NAO_IDENTIFICAVEL_ID
+    sentinel. Shared by the review list, the comparison view and the
+    exporter so the three never drift apart on how -1 is labelled."""
+    if class_id == NAO_IDENTIFICAVEL_ID:
+        return NAO_IDENTIFICAVEL_LABEL
+    if 0 <= class_id < len(CLASSES):
+        return CLASSES[class_id]
+    return "?"
